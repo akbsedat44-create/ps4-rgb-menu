@@ -48,24 +48,12 @@ jobs:
           
           "$CREATE_FSELF" -in=eboot.elf -out=eboot.oelf --eboot=./pkg/eboot.bin --paid 0x3800000000000011
           
-          [ -f "${OO_PS4_TOOLCHAIN}/lib/libc.prx" ] && cp "${OO_PS4_TOOLCHAIN}/lib/libc.prx" ./pkg/sce_module/
-          [ -f "${OO_PS4_TOOLCHAIN}/lib/libSceFios2.prx" ] && cp "${OO_PS4_TOOLCHAIN}/lib/libSceFios2.prx" ./pkg/sce_module/
+          LIBC_PRX=$(find ./oo -name "libc.prx" | head -n 1)
+          FIOS_PRX=$(find ./oo -name "libSceFios2.prx" | head -n 1)
+          [ -n "$LIBC_PRX" ] && cp "$LIBC_PRX" ./pkg/sce_module/
+          [ -n "$FIOS_PRX" ] && cp "$FIOS_PRX" ./pkg/sce_module/
           
-          python3 -c '
-          from PIL import Image, ImageDraw
-          icon = Image.new("RGB", (512, 512), (18, 22, 36))
-          d = ImageDraw.Draw(icon)
-          d.rectangle([0, 0, 512, 60], fill=(255, 0, 85))
-          d.rectangle([0, 452, 512, 512], fill=(0, 210, 255))
-          d.rectangle([80, 160, 432, 352], outline=(0, 255, 136), width=8)
-          icon.save("./pkg/sce_sys/icon0.png", "PNG")
-          
-          pic = Image.new("RGB", (1920, 1080), (14, 16, 26))
-          dp = ImageDraw.Draw(pic)
-          dp.rectangle([0, 0, 1920, 30], fill=(255, 0, 128))
-          dp.rectangle([0, 1050, 1920, 1080], fill=(0, 220, 255))
-          pic.save("./pkg/sce_sys/pic0.png", "PNG")
-          '
+          python3 -c 'import colorsys; from PIL import Image, ImageDraw; ic=Image.new("RGB",(512,512),(15,18,30)); d=ImageDraw.Draw(ic); [d.line([(x,0),(x,512)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/512,0.85,0.95))) for x in range(512)]; d.rounded_rectangle([36,36,476,476],radius=45,fill=(18,22,36),outline=(255,255,255),width=6); [d.line([(80+i,236),(80+i,276)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(i/352,1,1))) for i in range(352)]; ic.save("./pkg/sce_sys/icon0.png"); pc=Image.new("RGB",(1920,1080),(12,14,24)); dp=ImageDraw.Draw(pc); [dp.line([(x,0),(x,18)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; [dp.line([(x,1062),(x,1080)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; pc.save("./pkg/sce_sys/pic0.png")'
           
           "$PKG_TOOL" sfo_new ./pkg/sce_sys/param.sfo
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
