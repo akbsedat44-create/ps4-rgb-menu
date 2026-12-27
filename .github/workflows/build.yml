@@ -55,11 +55,11 @@ jobs:
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "IV0000-DS4RGB001_00-DS4RGBMENU000001"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "UP9000-CUSA99441_00-DS4RGBMENU000001"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "DS4 RGB Kontrol"
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "DS4RGB001"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "CUSA99441"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           
           cat << 'EOF' > ./project.gp4
@@ -69,7 +69,7 @@ jobs:
               <volume_type>pkg_ps4_app</volume_type>
               <volume_id>PS4VOLUME</volume_id>
               <volume_ts>2026-12-27 00:00:00</volume_ts>
-              <package content_id="IV0000-DS4RGB001_00-DS4RGBMENU000001" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full"/>
+              <package content_id="UP9000-CUSA99441_00-DS4RGBMENU000001" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full"/>
               <chunk_info chunk_count="1" scenario_count="1">
                 <chunks>
                   <chunk id="0" layer_no="0" label="Chunk #0"/>
