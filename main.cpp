@@ -2,60 +2,135 @@
 #include <orbis/VideoOut.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
+#include <orbis/Net.h>
+#include <orbis/NetCtl.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
 
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "stb_truetype.h"
+#include "font_data.h"
+
 #define W 1920
 #define H 1080
 typedef struct { int magic, mod, hiz, parS, lSayi; uint8_t r[6], g[6], b[6]; } RgbAyar;
 typedef struct { uint8_t r, g, b; } Renk;
 
-const uint8_t f8[96][8] = {
-{0,0,0,0,0,0,0,0},{24,60,60,24,24,0,24,0},{54,54,0,0,0,0,0,0},{54,54,127,54,127,54,54,0},
-{12,62,3,30,48,31,12,0},{0,99,51,24,12,102,99,0},{28,54,28,110,59,51,110,0},{6,6,3,0,0,0,0,0},
-{24,12,6,6,6,12,24,0},{6,12,24,24,24,12,6,0},{0,102,60,255,60,102,0,0},{0,12,12,63,12,12,0,0},
-{0,0,0,0,0,12,12,6},{0,0,0,63,0,0,0,0},{0,0,0,0,0,12,12,0},{96,48,24,12,6,3,1,0},
-{62,99,115,123,111,103,62,0},{12,14,12,12,12,12,63,0},{30,51,48,28,6,51,63,0},{30,51,48,28,48,51,30,0},
-{56,60,54,51,127,48,120,0},{63,3,31,48,48,51,30,0},{28,6,3,31,51,51,30,0},{63,51,48,24,12,12,12,0},
-{30,51,51,30,51,51,30,0},{30,51,51,62,48,24,14,0},{0,12,12,0,0,12,12,0},{0,12,12,0,0,12,12,6},
-{24,12,6,3,6,12,24,0},{0,0,63,0,0,63,0,0},{6,12,24,48,24,12,6,0},{30,51,48,24,12,0,12,0},
-{62,99,123,123,123,3,30,0},{12,30,51,51,63,51,51,0},{63,102,102,62,102,102,63,0},{60,102,3,3,3,102,60,0},
-{31,54,102,102,102,54,31,0},{127,70,22,30,22,70,127,0},{127,70,22,30,22,6,15,0},{60,102,3,3,115,102,124,0},
-{51,51,51,63,51,51,51,0},{30,12,12,12,12,12,30,0},{120,48,48,48,51,51,30,0},{103,102,54,30,54,102,103,0},
-{15,6,6,6,70,102,127,0},{99,119,127,127,107,99,99,0},{99,103,111,123,115,99,99,0},{28,54,99,99,99,54,28,0},
-{63,102,102,62,6,6,15,0},{30,51,51,51,59,30,56,0},{63,102,102,62,54,102,103,0},{30,51,7,14,56,51,30,0},
-{63,45,12,12,12,12,30,0},{51,51,51,51,51,51,63,0},{51,51,51,51,51,30,12,0},{99,99,99,107,127,119,99,0},
-{99,99,54,28,28,54,99,0},{51,51,51,30,12,12,30,0},{127,97,49,24,76,70,127,0},{30,6,6,6,6,6,30,0},
-{3,6,12,24,48,96,64,0},{30,24,24,24,24,24,30,0},{8,28,54,99,0,0,0,0},{0,0,0,0,0,0,0,255},
-{12,12,24,0,0,0,0,0},{0,0,30,48,62,51,110,0},{7,6,6,62,102,102,59,0},{0,0,30,51,3,51,30,0},
-{56,48,48,62,51,51,110,0},{0,0,30,51,63,3,30,0},{28,54,6,15,6,6,15,0},{0,0,110,51,51,62,48,31},
-{7,6,54,110,102,102,103,0},{12,0,14,12,12,12,30,0},{48,0,48,48,48,51,51,30},{7,6,102,54,30,54,103,0},
-{14,12,12,12,12,12,30,0},{0,0,51,127,127,107,99,0},{0,0,31,51,51,51,51,0},{0,0,30,51,51,51,30,0},
-{0,0,59,102,102,62,6,15},{0,0,110,51,51,62,48,120},{0,0,59,110,102,6,15,0},{0,0,62,3,30,48,31,0},
-{8,12,62,12,12,44,24,0},{0,0,51,51,51,51,110,0},{0,0,0,51,51,30,12,0},{0,0,0,99,107,127,54,0},
-{0,0,0,99,54,28,54,99},{0,0,0,51,51,62,48,31},{0,0,0,63,25,12,38,63},{56,12,12,7,12,12,56,0},
-{24,24,24,0,24,24,24,0},{7,12,12,56,12,12,7,0},{110,59,0,0,0,0,0,0},{0,0,0,0,0,0,0,0}
-};
+stbtt_fontinfo font;
+bool fontHazir = false;
+char ps4Ip[64] = "192.168.1.X";
+char webDurum[128] = "Telefonunuzdan tarayıcıyı açıp yukarıdaki adrese girin.";
+
 void Kutu(uint32_t* fb, int x, int y, int w, int h, uint32_t col) {
     if (!fb) return;
     if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
     if (x + w > W) w = W - x; if (y + h > H) h = H - y;
     for (int j = y; j < y + h; j++) { uint32_t* r = fb + j * W + x; for (int i = 0; i < w; i++) r[i] = col; }
 }
+
+void YuvarlakKutu(uint32_t* fb, int x, int y, int w, int h, int rad, uint32_t col) {
+    Kutu(fb, x + rad, y, w - 2 * rad, h, col); Kutu(fb, x, y + rad, w, h - 2 * rad, col);
+    for (int j = 0; j < rad; j++) {
+        int dx = rad - (int)sqrtf((float)(rad * rad - (rad - j) * (rad - j)));
+        Kutu(fb, x + dx, y + j, w - 2 * dx, 1, col); Kutu(fb, x + dx, y + h - 1 - j, w - 2 * dx, 1, col);
+    }
+}
+
 void Cerceve(uint32_t* fb, int x, int y, int w, int h, int t, uint32_t col) {
     Kutu(fb, x, y, w, t, col); Kutu(fb, x, y + h - t, w, t, col);
     Kutu(fb, x, y, t, h, col); Kutu(fb, x + w - t, y, t, h, col);
 }
-void Yazi(uint32_t* fb, int x, int y, const char* s, uint32_t col, int sc) {
-    if (!fb || !s) return;
-    for (int cx = x; *s; cx += 9 * sc, s++) {
-        unsigned char c = (unsigned char)*s;
-        if (c >= 32 && c < 128) for (int r = 0; r < 8; r++) for (int ci = 0; ci < 8; ci++) if (f8[c - 32][r] & (1 << ci)) Kutu(fb, cx + ci * sc, y + r * sc, sc, sc, col);
+
+int Utf8Oku(const char* s, int &i) {
+    unsigned char c = (unsigned char)s[i];
+    if (c < 0x80) { i++; return c; }
+    if ((c & 0xE0) == 0xC0 && s[i+1]) { int cp = ((c & 0x1F) << 6) | (s[i+1] & 0x3F); i += 2; return cp; }
+    if ((c & 0xF0) == 0xE0 && s[i+1] && s[i+2]) { int cp = ((c & 0x0F) << 12) | ((s[i+1] & 0x3F) << 6) | (s[i+2] & 0x3F); i += 3; return cp; }
+    i++; return '?';
+}
+
+int YaziGenislik(const char* s, float px) {
+    if (!fontHazir || !s) return 0;
+    float sc = stbtt_ScaleForPixelHeight(&font, px), w = 0;
+    for (int i = 0; s[i]; ) { int cp = Utf8Oku(s, i), adv, lsb; stbtt_GetCodepointHMetrics(&font, cp, &adv, &lsb); w += adv * sc; }
+    return (int)w;
+}
+void Yazi(uint32_t* fb, int x, int y, const char* s, uint32_t col, float px) {
+    if (!fb || !s || !fontHazir) return;
+    float sc = stbtt_ScaleForPixelHeight(&font, px);
+    int asc, desc, lg; stbtt_GetFontVMetrics(&font, &asc, &desc, &lg);
+    int base = y + (int)(asc * sc);
+    uint8_t cr = (col >> 16) & 0xFF, cg = (col >> 8) & 0xFF, cb = col & 0xFF;
+    float cx = (float)x;
+    for (int i = 0; s[i]; ) {
+        int cp = Utf8Oku(s, i), adv, lsb, x0, y0, x1, y1;
+        stbtt_GetCodepointHMetrics(&font, cp, &adv, &lsb);
+        stbtt_GetCodepointBitmapBox(&font, cp, sc, sc, &x0, &y0, &x1, &y1);
+        int bw = x1 - x0, bh = y1 - y0;
+        if (bw > 0 && bh > 0 && bw < 128 && bh < 128) {
+            unsigned char bmp[128 * 128];
+            stbtt_MakeCodepointBitmap(&font, bmp, bw, bh, bw, sc, sc, cp);
+            for (int r = 0; r < bh; r++) {
+                int py = base + y0 + r; if (py < 0 || py >= H) continue;
+                for (int c = 0; c < bw; c++) {
+                    int pxX = (int)cx + x0 + c; if (pxX < 0 || pxX >= W) continue;
+                    uint8_t a = bmp[r * bw + c];
+                    if (a > 10) {
+                        uint32_t bg = fb[py * W + pxX];
+                        uint8_t br = (bg >> 16) & 0xFF, bgc = (bg >> 8) & 0xFF, bb = bg & 0xFF;
+                        fb[py * W + pxX] = 0xFF000000 | (((cr * a + br * (255 - a)) / 255) << 16) | (((cg * a + bgc * (255 - a)) / 255) << 8) | ((cb * a + bb * (255 - a)) / 255);
+                    }
+                }
+            }
+        }
+        cx += adv * sc;
     }
 }
+
+void* WebSunucu(void* arg) {
+    sceNetInit(); sceNetCtlInit();
+    OrbisNetCtlInfo info;
+    if (sceNetCtlGetInfo(14, &info) == 0) snprintf(ps4Ip, 64, "%s", info.ip_address);
+    int srv = socket(AF_INET, SOCK_STREAM, 0);
+    if (srv < 0) return NULL;
+    int opt = 1; setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    struct sockaddr_in addr; memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET; addr.sin_addr.s_addr = INADDR_ANY; addr.sin_port = htons(8080);
+    if (bind(srv, (struct sockaddr*)&addr, sizeof(addr)) < 0) { close(srv); return NULL; }
+    listen(srv, 5);
+    const char* html = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n"
+        "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>PHStore External Downloads</title><style>body{background:#09101c;color:#f8fafc;font-family:sans-serif;padding:24px}"
+        ".card{background:#0f192b;border:1px solid #1e2d47;border-radius:16px;padding:20px;max-width:500px;margin:auto}"
+        "input{width:100%;padding:14px;border-radius:10px;border:1px solid #1e2d47;background:#09101c;color:#fff;margin:12px 0;box-sizing:border-box}"
+        "button{width:100%;padding:14px;border-radius:10px;border:0;background:#10b981;color:#fff;font-weight:bold;font-size:16px}</style></head>"
+        "<body><div class='card'><h2>PHStore External Downloads</h2><p>Direct PS4 PKG URL gönderin (/data/pkg/):</p>"
+        "<form action='/add' method='get'><input name='url' placeholder='https://.../oyun.pkg' required>"
+        "<button type='submit'>PS4 Kuyruğuna Gönder</button></form></div></body></html>";
+    while (1) {
+        int cli = accept(srv, NULL, NULL); if (cli < 0) { sceKernelUsleep(50000); continue; }
+        char req[1024]; int n = recv(cli, req, sizeof(req) - 1, 0);
+        if (n > 0) {
+            req[n] = 0;
+            if (strstr(req, "GET /add?url=")) {
+                snprintf(webDurum, 128, "Telefondan PKG bağlantısı alındı ve kuyruğa eklendi!");
+                FILE* f = fopen("/data/phstore_links.txt", "a"); if (f) { fprintf(f, "%s\n", req); fclose(f); }
+            }
+            send(cli, html, strlen(html), 0);
+        }
+        close(cli);
+    }
+    return NULL;
+}
+
 void Kaydet(RgbAyar* a) { FILE* f = fopen("/data/ds4_rgb.tmp", "wb"); if (f) { fwrite(a, sizeof(RgbAyar), 1, f); fflush(f); fclose(f); rename("/data/ds4_rgb.tmp", "/data/ds4_rgb.cfg"); } }
 void Yukle(RgbAyar* a) { FILE* f = fopen("/data/ds4_rgb.cfg", "rb"); if (f) { RgbAyar t; if (fread(&t, sizeof(RgbAyar), 1, f) == 1 && t.magic == 0x52474232) *a = t; fclose(f); } }
 void HSV(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
@@ -64,9 +139,10 @@ void HSV(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
     else if (h < 240) { g1 = x; b1 = 1; } else if (h < 300) { r1 = x; b1 = 1; } else { r1 = 1; b1 = x; }
     r = (uint8_t)(r1 * 255); g = (uint8_t)(g1 * 255); b = (uint8_t)(b1 * 255);
 }
-
 int main() {
+    fontHazir = stbtt_InitFont(&font, noto_ttf, 0) != 0;
     sceUserServiceInitialize(NULL); scePadInit();
+    pthread_t wt; pthread_create(&wt, NULL, WebSunucu, NULL);
     int uid = 0; sceUserServiceGetInitialUser(&uid);
     int padH = scePadGetHandle(uid, 0, 0); if (padH < 0) padH = scePadOpen(uid, 0, 0, NULL);
     int vid = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
@@ -83,13 +159,14 @@ int main() {
 
     RgbAyar a = { 0x52474232, 0, 150, 0, 3, {255,0,180,0,255,0}, {0,0,0,255,255,255}, {0,255,255,0,0,255} }; Yukle(&a);
     Renk pal[12] = { {255,0,0},{0,255,0},{0,0,255},{255,255,0},{255,100,0},{180,0,255},{255,20,147},{0,255,255},{255,255,255},{255,180,0},{0,255,128},{120,0,255} };
-    const char* pAd[12] = {"KIRMIZI","YESIL","MAVI","SARI","TURUNCU","MOR","PEMBE","TURKUAZ","BEYAZ","ALTIN","NEON YESIL","GECE MORU"};
-    const char* mAd[10] = { "1. GOKKUSAGI AKISI", "2. COKLU YUMUSAK GECIS", "3. COKLU RITMIK FLAS", "4. NEFES ALMA EFEKTI", "5. POLIS CAKARI", "6. AMBULANS CAKARI", "7. ATES / LAV EFEKTI", "8. OKYANUS DALGASI", "9. SABIT TEK RENK", "10. ISIK KAPALI" };
-    const char* parAd[4] = {"%100", "%75", "%50", "%25"};
-    const char* sekme[8] = { "Ara", "Oyunlar", "Favoriler", "Indirmeler", "External", "Duyurular", "RGB LED", "Ayarlar" };
-    const char* etk[6] = { "Efekt Modu", "Gecis Hizi (1 - 1000)", "Parlaklik Seviyesi", "Renk Paleti Secimi", "Coklu Renk Listesi", "Ayarlari Kalici Kaydet" };
+    const char* pAd[12] = {"Kırmızı","Yeşil","Mavi","Sarı","Turuncu","Mor","Pembe","Turkuaz","Beyaz","Altın","Neon Yeşil","Gece Moru"};
+    const char* mAd[10] = { "Gökkuşağı Akışı (Tam RGB)", "Çoklu Renk Yumuşak Geçiş", "Çoklu Renk Ritmik Flaş", "Nefes Alma Efekti", "Polis Çakarı", "Ambulans Çakarı", "Ateş / Lav Efekti", "Okyanus Dalgası", "Sabit Tek Renk", "Işık Kapalı" };
+    const char* parAd[4] = {"%100 (Maksimum)", "%75 (Yüksek)", "%50 (Orta)", "%25 (Düşük)"};
+    const char* sekme[8] = { "Ara", "Oyunlar", "Favoriler", "İndirmeler", "External Downloads", "Duyurular", "RGB LED", "Ayarlar" };
+    const char* etk[6] = { "Efekt Modu", "Geçiş Hızı (1 - 1000)", "Parlaklık Seviyesi", "Renk Paleti Seçimi", "Çoklu Renk Listesi", "Ayarları Kalıcı Kaydet" };
     float pO[4] = {1.0f, 0.75f, 0.50f, 0.25f};
-    int sek = 6, sat = 0, pSec = 0, cd = 0, bIdx = 0, idx = 0, flas = 0, kBil = 0; float hue = 0, ilr = 0; char txt[128];
+    int sek = 6, sat = 0, pSec = 0, cd = 0, bIdx = 0, idx = 0, flas = 0, kBil = 0; float hue = 0, ilr = 0; char txt[180];
+
     while (1) {
         if (padH < 0) { sceUserServiceGetInitialUser(&uid); padH = scePadGetHandle(uid, 0, 0); if (padH < 0) padH = scePadOpen(uid, 0, 0, NULL); }
         OrbisPadData pad; if (cd > 0) cd--; if (kBil > 0) kBil--;
@@ -133,39 +210,46 @@ int main() {
         uint32_t* fb = (uint32_t*)fbA[bIdx];
         if (fb) {
             Kutu(fb, 0, 0, W, H, 0xFF0A1F22);
-            Yazi(fb, 60, 20, "PHStore PS4 v2.0.0 - RGB Edition", 0xFFFFFFFF, 2);
-            Kutu(fb, 60, 52, 1800, 68, 0xFF112D32); Cerceve(fb, 60, 52, 1800, 68, 2, 0xFF1E4D54);
-            Yazi(fb, 85, 74, "PHStore", 0xFF00E5FF, 3);
-            int sx = 310;
+            Yazi(fb, 60, 16, "PHStore PS4 version 2.80", 0xFFD0E8EC, 20.0f);
+            YuvarlakKutu(fb, 60, 48, 1800, 66, 12, 0xFF112D32); Cerceve(fb, 60, 48, 1800, 66, 2, 0xFF1E4D54);
+            Yazi(fb, 85, 66, "PHStore", 0xFFFFFFFF, 28.0f);
+            YuvarlakKutu(fb, 1785, 65, 55, 32, 8, 0xFF1A434A); Yazi(fb, 1796, 71, "PS4", 0xFFA5C8CC, 18.0f);
+            int sx = 240;
             for (int s = 0; s < 8; s++) {
-                int sw = (int)strlen(sekme[s]) * 18 + 34;
-                if (sek == s) { Kutu(fb, sx, 60, sw, 52, 0xFF1A434A); Cerceve(fb, sx, 60, sw, 52, 3, 0xFFFFFFFF); }
-                Yazi(fb, sx + 16, 78, sekme[s], (sek == s) ? 0xFFFFFFFF : 0xFFA5C8CC, 2);
-                sx += sw + 14;
+                int sw = YaziGenislik(sekme[s], 22.0f) + 32;
+                if (sek == s) { YuvarlakKutu(fb, sx, 56, sw, 50, 10, 0xFF1A434A); Cerceve(fb, sx, 56, sw, 50, 3, 0xFFFFFFFF); }
+                Yazi(fb, sx + 16, 70, sekme[s], (sek == s) ? 0xFFFFFFFF : 0xFFA5C8CC, 22.0f);
+                sx += sw + 10;
             }
-            if (sek != 6) {
-                Yazi(fb, 70, 150, sekme[sek], 0xFFFFFFFF, 4);
-                Kutu(fb, 70, 210, 1780, 120, 0xFF112D32); Cerceve(fb, 70, 210, 1780, 120, 2, 0xFF1E4D54);
-                Yazi(fb, 100, 255, "Bu bolum daha sonra eklenecek. L1 / R1 ile RGB LED sekmesine gecebilirsiniz.", 0xFFA5C8CC, 2);
+            if (sek == 4) {
+                Yazi(fb, 70, 140, "External Downloads (Telefon & PC Bağlantısı)", 0xFFFFFFFF, 36.0f);
+                YuvarlakKutu(fb, 70, 205, 1780, 160, 12, 0xFF112D32); Cerceve(fb, 70, 205, 1780, 160, 2, 0xFF1E4D54);
+                snprintf(txt, 180, "Web Arayüzü Adresi:   http://%s:8080", ps4Ip); Yazi(fb, 95, 230, txt, 0xFF00FF88, 28.0f);
+                Yazi(fb, 95, 280, webDurum, 0xFFFFFFFF, 24.0f);
+                Yazi(fb, 95, 322, "Alınan bağlantılar /data/phstore_links.txt dosyasına kaydedilir.", 0xFFA5C8CC, 20.0f);
+            } else if (sek != 6) {
+                Yazi(fb, 70, 140, sekme[sek], 0xFFFFFFFF, 36.0f);
+                YuvarlakKutu(fb, 70, 205, 1780, 110, 12, 0xFF112D32); Cerceve(fb, 70, 205, 1780, 110, 2, 0xFF1E4D54);
+                Yazi(fb, 95, 245, "Bu bölüm daha sonra eklenecektir. L1 / R1 ile RGB LED veya External Downloads sekmesine geçebilirsiniz.", 0xFFA5C8CC, 24.0f);
             } else {
-                Yazi(fb, 70, 145, "RGB LED Ayarlari", 0xFFFFFFFF, 4);
-                Kutu(fb, 70, 195, 1780, 26, 0xFF000000 | (pr << 16) | (pg << 8) | pb);
+                Yazi(fb, 70, 138, "RGB LED Ayarları", 0xFFFFFFFF, 36.0f);
+                YuvarlakKutu(fb, 70, 188, 1780, 22, 8, 0xFF000000 | (pr << 16) | (pg << 8) | pb);
                 for (int i = 0; i < 6; i++) {
-                    int yP = 240 + i * 118;
-                    Kutu(fb, 70, yP, 1780, 102, (sat == i) ? 0xFF163A40 : 0xFF112D32);
-                    Cerceve(fb, 70, yP, 1780, 102, (sat == i) ? 3 : 2, (sat == i) ? 0xFFFFFFFF : 0xFF1E4D54);
-                    Yazi(fb, 100, yP + 20, etk[i], 0xFFFFFFFF, 2);
-                    if (i == 0) { snprintf(txt, 128, "< %s > (Sag/Sol ile degistir)", mAd[a.mod % 10]); Yazi(fb, 100, yP + 55, txt, 0xFF00E5FF, 2); }
-                    else if (i == 1) { snprintf(txt, 128, "< %d / 1000 > (Sag/Sol: +1/-1 | R2/L2: +50/-50)", a.hiz); Yazi(fb, 100, yP + 55, txt, 0xFF00FF88, 2); }
-                    else if (i == 2) { snprintf(txt, 128, "< %s >", parAd[a.parS % 4]); Yazi(fb, 100, yP + 55, txt, 0xFF00E5FF, 2); }
-                    else if (i == 3) { snprintf(txt, 128, "< %s > (X tusuna basarak listeye ekle)", pAd[pSec % 12]); Yazi(fb, 100, yP + 55, txt, 0xFF00E5FF, 2); }
-                    else if (i == 4) { snprintf(txt, 128, "Secili %d/6 renk var (X tusuna basarak listeyi sifirla)", lSayi); Yazi(fb, 100, yP + 55, txt, 0xFFFFCC00, 2); }
-                    else Yazi(fb, 100, yP + 55, kBil > 0 ? "Ayarlar kaydedildi! Oyunlarda arka planda aktif!" : "X tusuna basip ayarlari kalici olarak kaydet", 0xFF00FF88, 2);
+                    int yP = 228 + i * 124;
+                    YuvarlakKutu(fb, 70, yP, 1780, 108, 12, (sat == i) ? 0xFF163A40 : 0xFF112D32);
+                    Cerceve(fb, 70, yP, 1780, 108, (sat == i) ? 3 : 2, (sat == i) ? 0xFFFFFFFF : 0xFF1E4D54);
+                    Yazi(fb, 95, yP + 16, etk[i], 0xFFFFFFFF, 24.0f);
+                    if (i == 0) { snprintf(txt, 180, "%s   (Sağ / Sol ile değiştir)", mAd[a.mod % 10]); Yazi(fb, 95, yP + 56, txt, 0xFFA5C8CC, 22.0f); }
+                    else if (i == 1) { snprintf(txt, 180, "%d / 1000   (Sağ / Sol: +1 / -1   |   R2 / L2: +50 / -50)", a.hiz); Yazi(fb, 95, yP + 56, txt, 0xFF00FF88, 22.0f); }
+                    else if (i == 2) { snprintf(txt, 180, "%s", parAd[a.parS % 4]); Yazi(fb, 95, yP + 56, txt, 0xFFA5C8CC, 22.0f); }
+                    else if (i == 3) { snprintf(txt, 180, "%s   (X tuşuna basarak çoklu renk listesine ekle)", pAd[pSec % 12]); Yazi(fb, 95, yP + 56, txt, 0xFFA5C8CC, 22.0f); }
+                    else if (i == 4) { snprintf(txt, 180, "Listede %d / 6 renk seçili   (X tuşuna basarak listeyi sıfırla)", lSayi); Yazi(fb, 95, yP + 56, txt, 0xFFFFCC00, 22.0f); }
+                    else Yazi(fb, 95, yP + 56, kBil > 0 ? "Ayarlar kaydedildi! Oyunlarda arka planda aktif olarak çalışıyor." : "X tuşuna basıp ayarları kalıcı olarak kaydet", 0xFF00FF88, 22.0f);
                 }
-                for (int k = 0; k < lSayi; k++) Kutu(fb, 1300 + k * 85, 735, 65, 50, 0xFF000000 | (a.r[k] << 16) | (a.g[k] << 8) | a.b[k]);
+                for (int k = 0; k < lSayi; k++) YuvarlakKutu(fb, 1300 + k * 85, 745, 65, 54, 10, 0xFF000000 | (a.r[k] << 16) | (a.g[k] << 8) | a.b[k]);
             }
-            Yazi(fb, 60, 1035, "FPS: 60.00 | PHSTORE PS4", 0xFFA5C8CC, 2);
-            Yazi(fb, 1180, 1035, "[X] Sec   [O] Geri   [L1 / R1] Bolumler", 0xFFFFFFFF, 2);
+            Yazi(fb, 60, 1032, "FPS: 60.00   PHSTORE PS4", 0xFFA5C8CC, 20.0f);
+            Yazi(fb, 1340, 1032, "X Seç    O Geri    L1 / R1 Bölümler", 0xFFFFFFFF, 20.0f);
         }
         sceVideoOutSubmitFlip(vid, bIdx, ORBIS_VIDEO_OUT_FLIP_VSYNC, 0);
         OrbisKernelEvent ev; int outNum = 0; sceKernelWaitEqueue(eq, &ev, 1, &outNum, NULL); bIdx = (bIdx + 1) % 2;
