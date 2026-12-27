@@ -41,7 +41,12 @@ const uint8_t f8[96][8] = {
 };
 
 void Kutu(uint32_t* fb, int x, int y, int w, int h, uint32_t col) {
-    for (int j = y; j < y + h && j < H; j++) if (j >= 0) for (int i = x; i < x + w && i < W; i++) if (i >= 0) *(fb + j * W + i) = col;
+    if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
+    if (x + w > W) w = W - x; if (y + h > H) h = H - y;
+    for (int j = y; j < y + h; j++) {
+        uint32_t* row = fb + j * W + x;
+        for (int i = 0; i < w; i++) row[i] = col;
+    }
 }
 void Yazi(uint32_t* fb, int x, int y, const char* s, uint32_t col, int sc) {
     for (int cx = x; *s; cx += 9 * sc, s++) {
@@ -61,10 +66,11 @@ void HSV(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
 int main() {
     sceUserServiceInitialize(NULL); scePadInit();
     int uid = 0; sceUserServiceGetInitialUser(&uid);
-    int padH = scePadOpen(uid, 0, 0, NULL), vid = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
+    int padH = scePadOpen(uid, 0, 0, NULL);
+    int vid = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
     OrbisVideoOutBufferAttribute attr;
     sceVideoOutSetBufferAttribute(&attr, 0x80000000, ORBIS_VIDEO_OUT_TILING_MODE_LINEAR, ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9, W, H, W);
-    size_t fbSz = W * H * 4; void* fbA[2]; off_t pA; void* mA = NULL;
+    size_t fbSz = W * H * 4; void* fbA[2]; off_t pA = 0; void* mA = NULL;
     sceKernelAllocateDirectMemory(0, 0x20000000, fbSz * 2, 0x200000, 0, &pA);
     sceKernelMapDirectMemory(&mA, fbSz * 2, 0x33, 0, pA, 0x200000);
     fbA[0] = mA; fbA[1] = (uint8_t*)mA + fbSz;
@@ -82,7 +88,7 @@ int main() {
 
     while (1) {
         OrbisPadData pad; if (cd > 0) cd--; if (kBil > 0) kBil--;
-        if (scePadReadState(padH, &pad) == 0 && cd == 0) {
+        if (padH >= 0 && scePadReadState(padH, &pad) == 0 && cd == 0) {
             uint32_t b = pad.buttons;
             if (b & 0x0040) { sat = (sat + 1) % 6; cd = 8; } else if (b & 0x0010) { sat = (sat + 5) % 6; cd = 8; }
             else if ((b & 0x0020) || (b & 0x0080)) {
@@ -108,7 +114,7 @@ int main() {
         else if (a.mod == 5) { r = a.r[0]; g = a.g[0]; bl = a.b[0]; }
 
         float p = pO[a.parS]; OrbisPadColor pC = { (uint8_t)(r * p), (uint8_t)(g * p), (uint8_t)(bl * p) };
-        scePadSetLightBar(padH, &pC);
+        if (padH >= 0) scePadSetLightBar(padH, &pC);
         uint32_t* fb = (uint32_t*)fbA[bIdx];
         Kutu(fb, 0, 0, W, H, 0xFF12141D); Kutu(fb, 260, 120, 1400, 840, 0xFF1E2230);
         Kutu(fb, 260, 120, 1400, 24, 0xFF000000 | (pC.r << 16) | (pC.g << 8) | pC.b);
@@ -127,6 +133,7 @@ int main() {
         Yazi(fb, 340, 895, "SECILI RENK SIRASI:", 0xFFAAAAAA, 2);
         for (int k = 0; k < a.lSayi; k++) Kutu(fb, 760 + k * 90, 885, 70, 40, 0xFF000000 | (a.r[k] << 16) | (a.g[k] << 8) | a.b[k]);
         sceVideoOutSubmitFlip(vid, bIdx, ORBIS_VIDEO_OUT_FLIP_VSYNC, 0); bIdx = (bIdx + 1) % 2;
+        sceKernelUsleep(16000);
     }
     return 0;
 }
