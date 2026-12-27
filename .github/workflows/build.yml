@@ -10,10 +10,9 @@ jobs:
 
       - name: Araclari ve LibSSL Kur
         run: |
+          echo "deb http://ubuntu.com focal-security main" | sudo tee /etc/apt/sources.list.d/focal-security.list
           sudo apt-get update
-          sudo apt-get install -y clang lld python3-pil wget
-          wget -q http://ubuntu.com
-          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+          sudo apt-get install -y clang lld python3-pil libssl1.1
 
       - name: OpenOrbis Toolchain Indir
         env:
