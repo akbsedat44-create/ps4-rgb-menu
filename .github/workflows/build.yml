@@ -40,7 +40,7 @@ jobs:
           
           ld.lld -m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x \
           --eh-frame-hdr -o eboot.elf ${OO_PS4_TOOLCHAIN}/lib/crt1.o main.o \
-          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lSceVideoOut -lScePad -lSceUserService
+          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lSceVideoOut -lScePad -lSceUserService -lSceSystemService
           
           CREATE_FSELF="${OO_PS4_TOOLCHAIN}/bin/linux/create-fself"
           PKG_TOOL="${OO_PS4_TOOLCHAIN}/bin/linux/PkgTool.Core"
@@ -52,7 +52,6 @@ jobs:
           FIOS_PRX=$(find ./oo -name "libSceFios2.prx" | head -n 1)
           [ -n "$LIBC_PRX" ] && cp "$LIBC_PRX" ./pkg/sce_module/
           [ -n "$FIOS_PRX" ] && cp "$FIOS_PRX" ./pkg/sce_module/
-          
           python3 -c 'import colorsys; from PIL import Image, ImageDraw; ic=Image.new("RGB",(512,512),(15,18,30)); d=ImageDraw.Draw(ic); [d.line([(x,0),(x,512)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/512,0.85,0.95))) for x in range(512)]; d.rounded_rectangle([36,36,476,476],radius=45,fill=(18,22,36),outline=(255,255,255),width=6); [d.line([(80+i,236),(80+i,276)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(i/352,1,1))) for i in range(352)]; ic.save("./pkg/sce_sys/icon0.png"); pc=Image.new("RGB",(1920,1080),(12,14,24)); dp=ImageDraw.Draw(pc); [dp.line([(x,0),(x,18)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; [dp.line([(x,1062),(x,1080)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; pc.save("./pkg/sce_sys/pic0.png")'
           
           "$PKG_TOOL" sfo_new ./pkg/sce_sys/param.sfo
