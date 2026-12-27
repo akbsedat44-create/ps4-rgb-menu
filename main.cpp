@@ -36,7 +36,7 @@ const uint8_t f8[96][8] = {
 {14,12,12,12,12,12,30,0},{0,0,51,127,127,107,99,0},{0,0,31,51,51,51,51,0},{0,0,30,51,51,51,30,0},
 {0,0,59,102,102,62,6,15,0},{0,0,110,51,51,62,48,120},{0,0,59,110,102,6,15,0},{0,0,62,3,30,48,31,0},
 {8,12,62,12,12,44,24,0},{0,0,51,51,51,51,110,0},{0,0,0,51,51,30,12,0},{0,0,0,99,107,127,54,0},
-{0,0,0,99,54,28,54,99},{0,0,0,51,51,51,62,48,31},{0,0,0,63,25,12,38,63},{56,12,12,7,12,12,56,0},
+{0,0,0,99,54,28,54,99},{0,0,0,51,51,62,48,31},{0,0,0,63,25,12,38,63},{56,12,12,7,12,12,56,0},
 {24,24,24,0,24,24,24,0},{7,12,12,56,12,12,7,0},{110,59,0,0,0,0,0,0},{0,0,0,0,0,0,0,0}
 };
 
@@ -53,7 +53,8 @@ void Kaydet(RgbAyar* a) { FILE* f = fopen("/data/ds4_rgb.cfg", "wb"); if (f) { f
 void Yukle(RgbAyar* a) { FILE* f = fopen("/data/ds4_rgb.cfg", "rb"); if (f) { RgbAyar t; if (fread(&t, sizeof(RgbAyar), 1, f) == 1 && t.magic == 0x52474231) *a = t; fclose(f); } }
 void HSV(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
     float x = 1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f), r1 = 0, g1 = 0, b1 = 0;
-    if (h < 60) { r1 = 1; g1 = x; } else if (h < 120) { r1 = x; g1 = 1; } else if (h < 180) { g1 = 1; b1 = x; } else if (h < 240) { g1 = x; b1 = 1; } else if (h < 300) { r1 = x; b1 = 1; } else { r1 = 1; b1 = x; }
+    if (h < 60) { r1 = 1; g1 = x; } else if (h < 120) { r1 = x; g1 = 1; } else if (h < 180) { g1 = 1; b1 = x; }
+    else if (h < 240) { g1 = x; b1 = 1; } else if (h < 300) { r1 = x; b1 = 1; } else { r1 = 1; b1 = x; }
     r = (uint8_t)(r1 * 255); g = (uint8_t)(g1 * 255); b = (uint8_t)(b1 * 255);
 }
 
@@ -62,7 +63,7 @@ int main() {
     int uid = 0; sceUserServiceGetInitialUser(&uid);
     int padH = scePadOpen(uid, 0, 0, NULL), vid = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
     OrbisVideoOutBufferAttribute attr;
-    sceVideoOutSetBufferAttribute(&attr, ORBIS_VIDEO_OUT_PIXEL_FORMAT_A8R8G8B8_SRGB, ORBIS_VIDEO_OUT_TILED_MODE_LINEAR, ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9, W, H, W);
+    sceVideoOutSetBufferAttribute(&attr, 0x80000000, ORBIS_VIDEO_OUT_TILING_MODE_LINEAR, ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9, W, H, W);
     size_t fbSz = W * H * 4; void* fbA[2]; off_t pA; void* mA = NULL;
     sceKernelAllocateDirectMemory(0, 0x20000000, fbSz * 2, 0x200000, 0, &pA);
     sceKernelMapDirectMemory(&mA, fbSz * 2, 0x33, 0, pA, 0x200000);
@@ -125,7 +126,7 @@ int main() {
         }
         Yazi(fb, 340, 895, "SECILI RENK SIRASI:", 0xFFAAAAAA, 2);
         for (int k = 0; k < a.lSayi; k++) Kutu(fb, 760 + k * 90, 885, 70, 40, 0xFF000000 | (a.r[k] << 16) | (a.g[k] << 8) | a.b[k]);
-        sceVideoOutSubmitFlip(vid, bIdx, ORBIS_VIDEO_OUT_FLIP_MODE_VSYNC, 0); bIdx = (bIdx + 1) % 2;
+        sceVideoOutSubmitFlip(vid, bIdx, ORBIS_VIDEO_OUT_FLIP_VSYNC, 0); bIdx = (bIdx + 1) % 2;
     }
     return 0;
 }
