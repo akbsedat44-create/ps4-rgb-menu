@@ -87,12 +87,11 @@ int main() {
     float hC[5] = {0.3f, 0.7f, 1.5f, 3.5f, 7.0f}, pO[4] = {1.0f, 0.75f, 0.50f, 0.25f};
     int sat = 0, pSec = 0, cd = 0, bIdx = 0, idx = 0, flas = 0, kBil = 0; float hue = 0, ilr = 0; char txt[128];
     while (1) {
-        OrbisSystemServiceStatus st;
-        if (sceSystemServiceGetStatus(&st) == 0 && st.eventNum > 0) { OrbisSystemServiceEvent sev; sceSystemServiceReceiveEvent(&sev); if (sev.eventType == ORBIS_SYSTEM_SERVICE_EVENT_ON_EXIT) break; }
         if (padH < 0) { sceUserServiceGetInitialUser(&uid); padH = scePadGetHandle(uid, 0, 0); if (padH < 0) padH = scePadOpen(uid, 0, 0, NULL); }
         OrbisPadData pad; if (cd > 0) cd--; if (kBil > 0) kBil--;
         if (padH >= 0 && scePadReadState(padH, &pad) == 0 && cd == 0) {
             uint32_t b = pad.buttons;
+            if (b & 0x2000) break;
             if (b & 0x0040) { sat = (sat + 1) % 6; cd = 8; } else if (b & 0x0010) { sat = (sat + 5) % 6; cd = 8; }
             else if ((b & 0x0020) || (b & 0x0080)) {
                 int y = (b & 0x0020) ? 1 : -1;
@@ -122,7 +121,7 @@ int main() {
             Kutu(fb, 0, 0, W, H, 0xFF12141D); Kutu(fb, 260, 120, 1400, 840, 0xFF1E2230);
             Kutu(fb, 260, 120, 1400, 32, 0xFF000000 | (pr << 16) | (pg << 8) | pb);
             Yazi(fb, 340, 185, "DS4 RGB KONTROL MERKEZI", 0xFFFFFFFF, 5);
-            Yazi(fb, 340, 245, "YUKARI/ASAGI: SEC | SAG/SOL: DEGISTIR | X: ONAYLA", 0xFF8899BB, 2);
+            Yazi(fb, 340, 245, "YUKARI/ASAGI: SEC | SAG/SOL: DEGISTIR | X: ONAYLA | O: CIKIS", 0xFF8899BB, 2);
             for (int i = 0; i < 6; i++) {
                 int yP = 320 + i * 95; if (sat == i) Kutu(fb, 310, yP - 15, 1300, 70, 0xFF2D354C);
                 Yazi(fb, 340, yP, etk[i], (sat == i) ? 0xFF00E5FF : 0xFFCCCCCC, 3);
