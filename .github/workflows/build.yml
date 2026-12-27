@@ -8,10 +8,12 @@ jobs:
       - name: Depoyu Cek
         uses: actions/checkout@v4
 
-      - name: Araclari Kur
+      - name: Araclari ve LibSSL Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld python3-pil
+          sudo apt-get install -y clang lld python3-pil wget
+          wget -q http://ubuntu.com
+          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2_amd64.deb
 
       - name: OpenOrbis Toolchain Indir
         env:
@@ -98,4 +100,3 @@ jobs:
         with:
           name: DS4_RGB_Menu_PKG
           path: DS4_RGB_Menu.pkg
-
