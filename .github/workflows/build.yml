@@ -30,6 +30,7 @@ jobs:
 
       - name: EBOOT ve PKG Olustur
         run: |
+          export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
           LINK_X=$(find ./oo -name "link.x" | head -n 1)
           export OO_PS4_TOOLCHAIN=$(dirname "$LINK_X")
           
