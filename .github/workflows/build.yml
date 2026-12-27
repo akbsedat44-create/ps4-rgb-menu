@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p ./oo ./dl ./pkg/sce_sys
+          mkdir -p ./oo ./dl ./pkg/sce_sys ./out_pkg
           for TAG in $(gh release list --repo OpenOrbis/OpenOrbis-PS4-Toolchain --limit 10 --json tagName -q '.[].tagName'); do
             rm -f ./dl/*
             gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*linux*" --dir ./dl 2>/dev/null || gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*toolchain*" --dir ./dl 2>/dev/null || true
@@ -62,7 +62,8 @@ jobs:
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "DS4RGB001"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           
-          "$PKG_TOOL" pkg_build ./pkg/sce_sys/param.sfo ./pkg ./DS4_RGB_Menu.pkg
+          "$PKG_TOOL" pkg_build ./pkg/sce_sys/param.sfo ./pkg ./out_pkg
+          cp ./out_pkg/*.pkg ./DS4_RGB_Menu.pkg
 
       - name: PKG Dosyasini Yayinla
         uses: actions/upload-artifact@v4
