@@ -62,7 +62,12 @@ jobs:
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "DS4RGB001"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           
-          "$PKG_TOOL" pkg_makegp4 ./pkg ./project.gp4
+          "$PKG_TOOL" gp4_new ./project.gp4
+          "$PKG_TOOL" gp4_proj_update --volume_type pkg_ps4_app --content_id IV0000-DS4RGB001_00-DS4RGBMENU000001 ./project.gp4
+          "$PKG_TOOL" gp4_file_add ./pkg/eboot.bin eboot.bin ./project.gp4
+          "$PKG_TOOL" gp4_file_add ./pkg/sce_sys/param.sfo sce_sys/param.sfo ./project.gp4
+          "$PKG_TOOL" gp4_file_add ./pkg/sce_sys/icon0.png sce_sys/icon0.png ./project.gp4
+          
           "$PKG_TOOL" pkg_build ./project.gp4 ./out_pkg
           cp ./out_pkg/*.pkg ./DS4_RGB_Menu.pkg
 
