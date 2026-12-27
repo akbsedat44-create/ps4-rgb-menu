@@ -45,13 +45,9 @@ jobs:
           PKG_TOOL=$(find ./oo -name "PkgTool.Core" | head -n 1)
           chmod +x "$CREATE_FSELF" "$PKG_TOOL"
           
-          "$CREATE_FSELF" -in=eboot.elf --out=./pkg/eboot.bin --paid 0x3800000000000011
+          "$CREATE_FSELF" -in=eboot.elf -out=eboot.oelf --eboot=./pkg/eboot.bin --paid 0x3800000000000011
           
-          python3 -c '
-          from PIL import Image
-          img = Image.new("RGB", (512, 512), (25, 30, 50))
-          img.save("./pkg/sce_sys/icon0.png")
-          '
+          python3 -c 'from PIL import Image; img = Image.new("RGB", (512, 512), (25, 30, 50)); img.save("./pkg/sce_sys/icon0.png")'
           
           "$PKG_TOOL" sfo_new ./pkg/sce_sys/param.sfo
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
