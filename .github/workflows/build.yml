@@ -62,11 +62,33 @@ jobs:
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "DS4RGB001"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           
-          "$PKG_TOOL" gp4_new ./project.gp4
-          "$PKG_TOOL" gp4_proj_update --volume_type pkg_ps4_app --content_id IV0000-DS4RGB001_00-DS4RGBMENU000001 ./project.gp4
-          "$PKG_TOOL" gp4_file_add ./pkg/eboot.bin eboot.bin ./project.gp4
-          "$PKG_TOOL" gp4_file_add ./pkg/sce_sys/param.sfo sce_sys/param.sfo ./project.gp4
-          "$PKG_TOOL" gp4_file_add ./pkg/sce_sys/icon0.png sce_sys/icon0.png ./project.gp4
+          cat << 'EOF' > ./project.gp4
+          <?xml version="1.0" encoding="utf-8" standalone="yes"?>
+          <psproject fmt="gp4" version="1000">
+            <volume>
+              <volume_type>pkg_ps4_app</volume_type>
+              <volume_id>PS4VOLUME</volume_id>
+              <volume_ts>2026-12-27 00:00:00</volume_ts>
+              <package content_id="IV0000-DS4RGB001_00-DS4RGBMENU000001" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full"/>
+              <chunk_info chunk_count="1" scenario_count="1">
+                <chunks>
+                  <chunk id="0" layer_no="0" label="Chunk #0"/>
+                </chunks>
+                <scenarios default_id="0">
+                  <scenario id="0" type="sp" initial_chunk_count="1" label="Scenario #0">0</scenario>
+                </scenarios>
+              </chunk_info>
+            </volume>
+            <files img_no="0">
+              <file targ_path="sce_sys/param.sfo" orig_path="pkg/sce_sys/param.sfo" pfs_compression="enable"/>
+              <file targ_path="sce_sys/icon0.png" orig_path="pkg/sce_sys/icon0.png" pfs_compression="enable"/>
+              <file targ_path="eboot.bin" orig_path="pkg/eboot.bin" pfs_compression="enable"/>
+            </files>
+            <rootdir>
+              <dir targ_name="sce_sys"/>
+            </rootdir>
+          </psproject>
+          EOF
           
           "$PKG_TOOL" pkg_build ./project.gp4 ./out_pkg
           cp ./out_pkg/*.pkg ./DS4_RGB_Menu.pkg
@@ -76,3 +98,4 @@ jobs:
         with:
           name: DS4_RGB_Menu_PKG
           path: DS4_RGB_Menu.pkg
+
