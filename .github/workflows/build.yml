@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p ./oo ./dl ./pkg/sce_sys ./out_pkg
+          mkdir -p ./oo ./dl ./pkg/sce_sys ./pkg/sce_module ./out_pkg
           for TAG in $(gh release list --repo OpenOrbis/OpenOrbis-PS4-Toolchain --limit 10 --json tagName -q '.[].tagName'); do
             rm -f ./dl/*
             gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*linux*" --dir ./dl 2>/dev/null || gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*toolchain*" --dir ./dl 2>/dev/null || true
@@ -48,7 +48,24 @@ jobs:
           
           "$CREATE_FSELF" -in=eboot.elf -out=eboot.oelf --eboot=./pkg/eboot.bin --paid 0x3800000000000011
           
-          python3 -c 'from PIL import Image; img = Image.new("RGB", (512, 512), (25, 30, 50)); img.save("./pkg/sce_sys/icon0.png")'
+          [ -f "${OO_PS4_TOOLCHAIN}/lib/libc.prx" ] && cp "${OO_PS4_TOOLCHAIN}/lib/libc.prx" ./pkg/sce_module/
+          [ -f "${OO_PS4_TOOLCHAIN}/lib/libSceFios2.prx" ] && cp "${OO_PS4_TOOLCHAIN}/lib/libSceFios2.prx" ./pkg/sce_module/
+          
+          python3 -c '
+          from PIL import Image, ImageDraw
+          icon = Image.new("RGB", (512, 512), (18, 22, 36))
+          d = ImageDraw.Draw(icon)
+          d.rectangle([0, 0, 512, 60], fill=(255, 0, 85))
+          d.rectangle([0, 452, 512, 512], fill=(0, 210, 255))
+          d.rectangle([80, 160, 432, 352], outline=(0, 255, 136), width=8)
+          icon.save("./pkg/sce_sys/icon0.png", "PNG")
+          
+          pic = Image.new("RGB", (1920, 1080), (14, 16, 26))
+          dp = ImageDraw.Draw(pic)
+          dp.rectangle([0, 0, 1920, 30], fill=(255, 0, 128))
+          dp.rectangle([0, 1050, 1920, 1080], fill=(0, 220, 255))
+          pic.save("./pkg/sce_sys/pic0.png", "PNG")
+          '
           
           "$PKG_TOOL" sfo_new ./pkg/sce_sys/param.sfo
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
@@ -62,7 +79,11 @@ jobs:
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "CUSA99441"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           
-          cat << 'EOF' > ./project.gp4
+          MOD_XML=""
+          [ -f "./pkg/sce_module/libc.prx" ] && MOD_XML="$MOD_XML <file targ_path=\"sce_module/libc.prx\" orig_path=\"pkg/sce_module/libc.prx\" pfs_compression=\"disable\"/>"
+          [ -f "./pkg/sce_module/libSceFios2.prx" ] && MOD_XML="$MOD_XML <file targ_path=\"sce_module/libSceFios2.prx\" orig_path=\"pkg/sce_module/libSceFios2.prx\" pfs_compression=\"disable\"/>"
+          
+          cat << EOF > ./project.gp4
           <?xml version="1.0" encoding="utf-8" standalone="yes"?>
           <psproject fmt="gp4" version="1000">
             <volume>
@@ -80,12 +101,15 @@ jobs:
               </chunk_info>
             </volume>
             <files img_no="0">
-              <file targ_path="sce_sys/param.sfo" orig_path="pkg/sce_sys/param.sfo" pfs_compression="enable"/>
-              <file targ_path="sce_sys/icon0.png" orig_path="pkg/sce_sys/icon0.png" pfs_compression="enable"/>
-              <file targ_path="eboot.bin" orig_path="pkg/eboot.bin" pfs_compression="enable"/>
+              <file targ_path="sce_sys/param.sfo" orig_path="pkg/sce_sys/param.sfo" pfs_compression="disable"/>
+              <file targ_path="sce_sys/icon0.png" orig_path="pkg/sce_sys/icon0.png" pfs_compression="disable"/>
+              <file targ_path="sce_sys/pic0.png" orig_path="pkg/sce_sys/pic0.png" pfs_compression="disable"/>
+              <file targ_path="eboot.bin" orig_path="pkg/eboot.bin" pfs_compression="disable"/>
+              $MOD_XML
             </files>
             <rootdir>
               <dir targ_name="sce_sys"/>
+              <dir targ_name="sce_module"/>
             </rootdir>
           </psproject>
           EOF
