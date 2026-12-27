@@ -89,21 +89,20 @@ int main() {
     const char* sekme[8] = { "Ara", "Oyunlar", "Favoriler", "Indirmeler", "External", "Duyurular", "RGB LED", "Ayarlar" };
     const char* etk[6] = { "Efekt Modu", "Gecis Hizi (1 - 1000)", "Parlaklik Seviyesi", "Renk Paleti Secimi", "Coklu Renk Listesi", "Ayarlari Kalici Kaydet" };
     float pO[4] = {1.0f, 0.75f, 0.50f, 0.25f};
-    int sek = 6, sat = 0, pSec = 0, cd = 0, bIdx = 0, idx = 0, flas = 0, kBil = 0, cpuT = 70; float hue = 0, ilr = 0; char txt[128];
+    int sek = 6, sat = 0, pSec = 0, cd = 0, bIdx = 0, idx = 0, flas = 0, kBil = 0; float hue = 0, ilr = 0; char txt[128];
     while (1) {
-        sceKernelGetCpuTemperature(&cpuT);
         if (padH < 0) { sceUserServiceGetInitialUser(&uid); padH = scePadGetHandle(uid, 0, 0); if (padH < 0) padH = scePadOpen(uid, 0, 0, NULL); }
         OrbisPadData pad; if (cd > 0) cd--; if (kBil > 0) kBil--;
         if (padH >= 0 && scePadReadState(padH, &pad) == 0 && cd == 0) {
             uint32_t b = pad.buttons;
             if (b & 0x2000) break;
-            if (b & 0x0400) { sek = (sek + 7) % 8; cd = 9; } // L1 ile sol sekme
-            else if (b & 0x0800) { sek = (sek + 1) % 8; cd = 9; } // R1 ile sag sekme
+            if (b & 0x0400) { sek = (sek + 7) % 8; cd = 9; }
+            else if (b & 0x0800) { sek = (sek + 1) % 8; cd = 9; }
             else if (sek == 6) {
                 if (b & 0x0040) { sat = (sat + 1) % 6; cd = 7; } else if (b & 0x0010) { sat = (sat + 5) % 6; cd = 7; }
                 else if ((b & 0x0020) || (b & 0x0080) || (b & 0x0100) || (b & 0x0200)) {
                     int y = ((b & 0x0020) || (b & 0x0200)) ? 1 : -1;
-                    int adim = ((b & 0x0100) || (b & 0x0200)) ? 50 : 1; // R2/L2 ile 50'ser hiz artisi
+                    int adim = ((b & 0x0100) || (b & 0x0200)) ? 50 : 1;
                     if (sat == 0) a.mod = (a.mod + y + 10) % 10;
                     else if (sat == 1) { a.hiz += y * adim; if (a.hiz < 1) a.hiz = 1; if (a.hiz > 1000) a.hiz = 1000; }
                     else if (sat == 2) a.parS = (a.parS + y + 4) % 4;
@@ -133,8 +132,8 @@ int main() {
         float p = pO[a.parS % 4]; uint8_t pr = (uint8_t)(r * p), pg = (uint8_t)(g * p), pb = (uint8_t)(bl * p);
         uint32_t* fb = (uint32_t*)fbA[bIdx];
         if (fb) {
-            Kutu(fb, 0, 0, W, H, 0xFF0A1F22); // PHStore Zümrüt Arka Plan
-            snprintf(txt, 128, "CPU Temp: %d C", cpuT); Yazi(fb, 60, 20, txt, 0xFFFFFFFF, 2);
+            Kutu(fb, 0, 0, W, H, 0xFF0A1F22);
+            Yazi(fb, 60, 20, "PHStore PS4 v2.0.0 - RGB Edition", 0xFFFFFFFF, 2);
             Kutu(fb, 60, 52, 1800, 68, 0xFF112D32); Cerceve(fb, 60, 52, 1800, 68, 2, 0xFF1E4D54);
             Yazi(fb, 85, 74, "PHStore", 0xFF00E5FF, 3);
             int sx = 310;
@@ -150,7 +149,7 @@ int main() {
                 Yazi(fb, 100, 255, "Bu bolum daha sonra eklenecek. L1 / R1 ile RGB LED sekmesine gecebilirsiniz.", 0xFFA5C8CC, 2);
             } else {
                 Yazi(fb, 70, 145, "RGB LED Ayarlari", 0xFFFFFFFF, 4);
-                Kutu(fb, 70, 195, 1780, 26, 0xFF000000 | (pr << 16) | (pg << 8) | pb); // Canli LED Seridi
+                Kutu(fb, 70, 195, 1780, 26, 0xFF000000 | (pr << 16) | (pg << 8) | pb);
                 for (int i = 0; i < 6; i++) {
                     int yP = 240 + i * 118;
                     Kutu(fb, 70, yP, 1780, 102, (sat == i) ? 0xFF163A40 : 0xFF112D32);
