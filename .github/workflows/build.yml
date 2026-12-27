@@ -8,10 +8,13 @@ jobs:
       - name: Depoyu Cek
         uses: actions/checkout@v4
 
-      - name: Araclari Kur
+      - name: Araclari ve NotoSans Yazitipini Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld python3-pil libssl-dev
+          sudo apt-get install -y clang lld python3-pil libssl-dev fonts-noto-core curl
+          curl -sL https://githubusercontent.com -o stb_truetype.h
+          FONT_PATH=$(find /usr/share/fonts -name "NotoSans-Regular.ttf" | head -n 1)
+          xxd -i "$FONT_PATH" | sed 's/unsigned char [^[]*/unsigned char noto_ttf/' | sed 's/unsigned int [^=]*/unsigned int noto_ttf_len/' > font_data.h
 
       - name: OpenOrbis Toolchain Indir
         env:
@@ -27,20 +30,19 @@ jobs:
             done
             if find ./oo -name "Pad.h" | grep -q "Pad.h"; then break; fi
           done
-
       - name: EBOOT ve PKG Olustur
         run: |
           export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
           LINK_X=$(find ./oo -name "link.x" | head -n 1)
           export OO_PS4_TOOLCHAIN=$(dirname "$LINK_X")
           
-          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
-          -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
+          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 \
+          -I. -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
           -c main.cpp -o main.o
           
           ld.lld -m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x \
           --eh-frame-hdr -o eboot.elf ${OO_PS4_TOOLCHAIN}/lib/crt1.o main.o \
-          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lSceVideoOut -lScePad -lSceUserService -lSceSystemService
+          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lSceVideoOut -lScePad -lSceUserService -lSceNet -lSceNetCtl
           
           CREATE_FSELF="${OO_PS4_TOOLCHAIN}/bin/linux/create-fself"
           PKG_TOOL="${OO_PS4_TOOLCHAIN}/bin/linux/PkgTool.Core"
@@ -52,19 +54,20 @@ jobs:
           FIOS_PRX=$(find ./oo -name "libSceFios2.prx" | head -n 1)
           [ -n "$LIBC_PRX" ] && cp "$LIBC_PRX" ./pkg/sce_module/
           [ -n "$FIOS_PRX" ] && cp "$FIOS_PRX" ./pkg/sce_module/
-          python3 -c 'import colorsys; from PIL import Image, ImageDraw; ic=Image.new("RGB",(512,512),(15,18,30)); d=ImageDraw.Draw(ic); [d.line([(x,0),(x,512)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/512,0.85,0.95))) for x in range(512)]; d.rounded_rectangle([36,36,476,476],radius=45,fill=(18,22,36),outline=(255,255,255),width=6); [d.line([(80+i,236),(80+i,276)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(i/352,1,1))) for i in range(352)]; ic.save("./pkg/sce_sys/icon0.png"); pc=Image.new("RGB",(1920,1080),(12,14,24)); dp=ImageDraw.Draw(pc); [dp.line([(x,0),(x,18)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; [dp.line([(x,1062),(x,1080)],fill=tuple(int(c*255) for c in colorsys.hsv_to_rgb(x/1920,1,1))) for x in range(1920)]; pc.save("./pkg/sce_sys/pic0.png")'
+          
+          python3 -c 'from PIL import Image, ImageDraw, ImageFont; ic=Image.new("RGB",(512,512),(6,8,12)); d=ImageDraw.Draw(ic); [d.line([(60+i,238),(60+i,243)],fill=(0,110,255)) for i in range(392)]; f=ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",54); d.text((135,155),"PS4",fill=(235,240,245),font=f); d.text((112,265),"PH",fill=(10,125,255),font=f); d.text((192,265),"Store",fill=(240,245,250),font=f); ic.save("./pkg/sce_sys/icon0.png"); pc=Image.new("RGB",(1920,1080),(10,31,34)); pc.save("./pkg/sce_sys/pic0.png")'
           
           "$PKG_TOOL" sfo_new ./pkg/sce_sys/param.sfo
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "02.80"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "UP9000-CUSA99441_00-DS4RGBMENU000001"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "ED1633-PHST99441_00-0000000000000000"
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
           "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "DS4 RGB Kontrol"
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "CUSA99441"
-          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "PHStore"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "PHST99441"
+          "$PKG_TOOL" sfo_setentry ./pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "02.80"
           
           MOD_XML=""
           [ -f "./pkg/sce_module/libc.prx" ] && MOD_XML="$MOD_XML <file targ_path=\"sce_module/libc.prx\" orig_path=\"pkg/sce_module/libc.prx\" pfs_compression=\"disable\"/>"
@@ -77,7 +80,7 @@ jobs:
               <volume_type>pkg_ps4_app</volume_type>
               <volume_id>PS4VOLUME</volume_id>
               <volume_ts>2026-12-27 00:00:00</volume_ts>
-              <package content_id="UP9000-CUSA99441_00-DS4RGBMENU000001" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full"/>
+              <package content_id="ED1633-PHST99441_00-0000000000000000" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full"/>
               <chunk_info chunk_count="1" scenario_count="1">
                 <chunks>
                   <chunk id="0" layer_no="0" label="Chunk #0"/>
