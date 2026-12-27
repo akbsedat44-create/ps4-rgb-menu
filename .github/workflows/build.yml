@@ -42,8 +42,8 @@ jobs:
           --eh-frame-hdr -o eboot.elf ${OO_PS4_TOOLCHAIN}/lib/crt1.o main.o \
           -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lSceVideoOut -lScePad -lSceUserService
           
-          CREATE_FSELF=$(find ./oo -name "create-fself" | head -n 1)
-          PKG_TOOL=$(find ./oo -name "PkgTool.Core" | head -n 1)
+          CREATE_FSELF="${OO_PS4_TOOLCHAIN}/bin/linux/create-fself"
+          PKG_TOOL="${OO_PS4_TOOLCHAIN}/bin/linux/PkgTool.Core"
           chmod +x "$CREATE_FSELF" "$PKG_TOOL"
           
           "$CREATE_FSELF" -in=eboot.elf -out=eboot.oelf --eboot=./pkg/eboot.bin --paid 0x3800000000000011
