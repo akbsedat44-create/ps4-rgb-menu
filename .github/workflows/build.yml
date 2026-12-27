@@ -11,8 +11,8 @@ jobs:
       - name: Araclari ve NotoSans Yazitipini Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld python3-pil libssl-dev fonts-noto-core curl
-          curl -sL https://githubusercontent.com -o stb_truetype.h
+          sudo apt-get install -y clang lld python3-pil libssl-dev fonts-noto-core libstb-dev
+          cp /usr/include/stb/stb_truetype.h ./stb_truetype.h
           FONT_PATH=$(find /usr/share/fonts -name "NotoSans-Regular.ttf" | head -n 1)
           xxd -i "$FONT_PATH" | sed 's/unsigned char [^[]*/unsigned char noto_ttf/' | sed 's/unsigned int [^=]*/unsigned int noto_ttf_len/' > font_data.h
 
